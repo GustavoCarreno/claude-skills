@@ -76,6 +76,8 @@ Cada paso falla distinto, así que conviene hacerlos en orden y no saltarse ning
 | 48 | «Abre» por voz (B15e) | el micrófono del filtro, y decir «Abre» con el nombre de un proyecto | se abre su menú; sin llave de A8 el filtro sigue sin micrófono |
 | 49 | Dictar al crear (B15g) | + Nuevo proyecto, Dictar bajo «¿De qué se trata?» | el texto dictado aparece en el campo |
 | 50 | Un solo toque, una sola sesión (B2b) | tocar dos veces seguidas Nueva sesión en un proyecto sin sesión abierta | se abre una sola sesión, y el botón se ve apagado tras el primer toque. |
+| 51 | Órdenes de arranque largas (B2b) | Nueva sesión en el proyecto con más pendientes y grabaciones | la sesión arranca, y `ls ~/.cache/rc-launcher/arranque/` sale vacío después |
+| 52 | El `CLAUDE.md` cabe (A3d) | abrir una sesión nueva en cada proyecto grande | el arranque sale sin «CLAUDE.md is over the 150.0k-char limit», y `grep -c docs/bitacora ~/.claude/hooks/bitacora.py` da más de 0 |
 
 > 📌 **Cómo se comprueba el renglón 22, con un proyecto de prueba.** En un proyecto
 > desechable (`prueba-urgentes`), un `pendientes.md` con una sola tarea:
@@ -211,3 +213,15 @@ la sesión que escribió esa bitácora.
 
 > ⚠️ **`rc=0` no significa que se haya escrito.** Verificar siempre el archivo, no el
 > código de salida.
+
+> 📌 **Revisión de instrucciones al cerrar la instalación (opcional).** Claude Code 2.1.346 trae
+> `/doctor prompt-audit`, que revisa el `CLAUDE.md` del proyecto, el global, los estilos, los comandos,
+> las skills y la memoria, y propone ediciones. Se corre en la carpeta de un proyecto, dentro de una
+> sesión, y tarda unos 4 minutos. **Su informe se lee y se decide con el cliente**: la sugerencia que
+> deja escrita en el cuadro de texto («Aplica las ediciones…») se queda sin enviar. Al cerrar esa
+> sesión, la bitácora automática escribe su entrada y confirma en git sola, que es lo esperado.
+>
+> Sin pantalla, como lo midió `lanzador` el 12 de diciembre de 2026: `tmux new-session -d -x 220` con
+> `RC_LANZADOR=1 claude --dangerously-skip-permissions` en la carpeta del proyecto, luego
+> `tmux send-keys -l "/doctor prompt-audit"` y `C-m`. La pantalla se recorta, así que el informe completo
+> se saca del `.jsonl` de la sesión en `~/.claude/projects/`.

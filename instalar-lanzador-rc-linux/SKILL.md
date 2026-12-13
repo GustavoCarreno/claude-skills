@@ -31,7 +31,7 @@ orden. Para Windows existe el equivalente en `instalar-lanzador-rc-windows`.
 | Crear un proyecto nuevo | Botón "+ Nuevo proyecto", con nombre y contexto |
 | **Hallar un proyecto tecleando su nombre** | Un campo arriba del mosaico deja a la vista los que coinciden y esconde el resto. Con treinta proyectos se llega al que quiere con media palabra, en vez de recorrer la reja entera con el dedo. Da igual mayúsculas y acentos, y el espacio vale por guion |
 | Subir archivos desde el teléfono | Caen en `bandeja/` dentro del proyecto |
-| **La bitácora se escribe sola** | Al cerrar, el `CLAUDE.md` del proyecto queda actualizado sin pedirlo, su `pendientes.md` también (se crea solo si hubo trabajo abierto), y los bloques de calendario que esa sesión movió quedan al día |
+| **La bitácora se escribe sola** | Al cerrar, lo que pasó en la sesión queda escrito en la bitácora del proyecto (`docs/bitacora/`) sin pedirlo, el `CLAUDE.md` cambia solo cuando cambió cómo se trabaja, su `pendientes.md` también (se crea solo si hubo trabajo abierto), y los bloques de calendario que esa sesión movió quedan al día |
 | **Documentos de oficina de verdad** | Pide un Word, un Excel con fórmulas o una presentación y salen archivos que abren en Office |
 | **Su correo, su calendario y su Drive** | Pregunta qué le escribieron o pide que le agenden algo, y se resuelve sin salir de la conversación |
 | **Más aplicaciones, y correos con adjunto** (opcional, con Composio) | Pide que le mande el contrato anexo al broker, o que actúe en una aplicación que los conectores de claude.ai no cubren, y se resuelve igual, sin salir de la conversación |

@@ -71,6 +71,8 @@
 | 46 | «Abre» por voz (B15e) | el micrófono del filtro, y decir «Abre» con el nombre de un proyecto | se abre su menú; sin llave de A8 el filtro sigue sin micrófono. **Sin medir en Windows** |
 | 47 | Dictar al crear (B15g) | + Nuevo proyecto, Dictar bajo «¿De qué se trata?» | el texto dictado aparece en el campo. **Sin medir en Windows** |
 | 48 | Un solo toque, una sola sesión (B2b) | tocar dos veces seguidas Nueva sesión en un proyecto sin sesión abierta | se abre una sola sesión, y el botón se ve apagado tras el primer toque. **Medido en `win11-dogfood` el 17 de noviembre de 2026** |
+| 49 | Órdenes de arranque largas (B2b) | Nueva sesión en el proyecto de prueba con más pendientes | la sesión arranca; anotar aquí el largo de la orden que registró el lanzador. **Sin medir en Windows** |
+| 50 | El `CLAUDE.md` cabe (A3d) | abrir una sesión nueva en cada proyecto grande | el arranque sale sin «CLAUDE.md is over the 150.0k-char limit». **Sin medir en Windows** |
 
 > 📌 **Cómo se comprueba el renglón 21, con un proyecto de prueba.** En un proyecto
 > desechable (`prueba-urgentes`), un `pendientes.md` con una sola tarea:
@@ -212,3 +214,13 @@ transcripción se borran solos a los tres días; `cierres.log` no.
 
 > ⚠️ **`rc=0` no significa que se haya escrito.** Verificar siempre el archivo, no el código
 > de salida. Un cierre que falló con `rc=0` costó un diagnóstico completo el 2 de agosto.
+
+> 📌 **Revisión de instrucciones al cerrar la instalación (opcional).** Claude Code 2.1.346 trae
+> `/doctor prompt-audit`, que revisa el `CLAUDE.md` del proyecto, el global, los estilos, los comandos,
+> las skills y la memoria, y propone ediciones. Se corre en la carpeta de un proyecto, dentro de una
+> sesión, y tarda unos 4 minutos. **Su informe se lee y se decide con el cliente**: la sugerencia que
+> deja escrita en el cuadro de texto («Aplica las ediciones…») se queda sin enviar. Al cerrar esa
+> sesión, la bitácora automática escribe su entrada y confirma en git sola, que es lo esperado.
+>
+> **Sin medir en Windows**: en Linux se midió el 12 de diciembre de 2026. Se corre desde la terminal de
+> Claude Code en la laptop, escribiendo `/doctor prompt-audit`.

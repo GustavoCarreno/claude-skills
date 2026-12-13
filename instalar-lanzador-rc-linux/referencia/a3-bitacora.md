@@ -9,13 +9,14 @@
 - A3. La bitácora automática
   - A3b. Los contactos que salen de cada sesión
   - A3c. Cuando pendientes.md se revisa y se deja igual
+  - A3d. La bitácora va en docs/bitacora/, y el CLAUDE.md se queda corto
 
 <!-- fin del encabezado agregado al partir -->
 
 ## A3. La bitácora automática
 
 
-Es lo que hace que el `CLAUDE.md` de cada proyecto se mantenga solo. Al cerrar la sesión
+Es lo que hace que la memoria de cada proyecto se mantenga sola (ver A3d). Al cerrar la sesión
 también atiende el `pendientes.md` del proyecto (A7), y puede crearlo si de la sesión salió
 trabajo abierto. Un único archivo de Python, biblioteca estándar, **el mismo que corre en
 Windows**.
@@ -172,3 +173,38 @@ de octubre de 2026.
 > 📌 **En una máquina ya instalada basta volver a bajar `bitacora.py`** con el `curl` de A3.
 > Cada máquina se queda con la versión del día en que se instaló, así que este paso es el que
 > le lleva la corrección. Los ganchos y `bitacora.json` se quedan como estaban.
+
+### A3d. La bitácora va en `docs/bitacora/`, y el `CLAUDE.md` se queda corto
+
+**La meta:** que el `CLAUDE.md` de cada proyecto diga cómo se trabaja hoy y quepa holgado, y que el
+relato de cada sesión quede aparte, completo. El `CLAUDE.md` se carga entero en cada sesión, y
+Claude Code avisa al arrancar «CLAUDE.md is over the 150.0k-char limit» cuando pasa de 150 mil
+caracteres. Hasta el 11 de diciembre de 2026 cada cierre le agregaba su entrada y nada la sacaba:
+en la máquina de Gustavo ocho proyectos pasaron del límite, uno con 665 mil caracteres. En la
+máquina de un cliente pasa igual a los pocos meses.
+
+Desde el 12 de diciembre de 2026, `bitacora.py`:
+
+- **pide escribir la entrada de cada sesión en `docs/bitacora/AAAA-MM.md`** del proyecto, un archivo
+  por mes y lo más nuevo arriba, y tocar el `CLAUDE.md` solo para lo que cambia de cómo se opera;
+- **cuenta como bitácora escrita el `CLAUDE.md` o cualquier `.md` de `docs/bitacora/`**, así que un
+  proyecto que todavía escribe en su `CLAUDE.md` sigue funcionando;
+- **trae el comodín `{bitacora}`** para un `instruccion` propio en `bitacora.json` (ver arriba): ahí
+  va la ruta del archivo del mes. Una plantilla vieja sin él sigue sirviendo, y seguirá escribiendo en
+  el `CLAUDE.md` hasta que se le agregue.
+
+**En una máquina ya instalada** basta volver a bajar `bitacora.py` con el `curl` de A3. Comprobar que es la
+versión nueva (una copia vieja da `0`):
+
+```bash
+grep -c "docs/bitacora" ~/.claude/hooks/bitacora.py
+```
+
+Medido en Linux el 12 de diciembre de 2026 (claude-skills `a4443eb`, con sus pruebas).
+
+> 📌 **Un `CLAUDE.md` que ya creció se adelgaza una vez, con respaldo.** Antes de tocarlo: una marca de
+> git (`git tag antes-de-adelgazar-AAAAMMDD`) y una copia comprimida fuera del proyecto. El relato se
+> mueve tal cual a `docs/bitacora/` con una cabecera que diga de dónde salió, y en el `CLAUDE.md` se
+> quedan las reglas vigentes con su porqué, lo que muerde y lo que está en curso. Después, un guion
+> comprueba que cada renglón del original quedó en uno de los dos archivos, y se abre una sesión
+> nueva para ver que el aviso de tamaño desapareció (renglón de verificación de A3d).
