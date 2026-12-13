@@ -154,7 +154,7 @@ Cada proyecto puede tener un `pendientes.md` en su raíz. El calendario reserva 
   de tres`. La `»` es procedencia y **es permanente**: dice que eso lo dictaste tú, no yo.
   Se reconoce solo al **inicio** del renglón, así que lo que dictes puede llevar otra `»`
   adentro sin confundir nada.
-- **Una retroalimentación sin procesar es la que NO termina en ` ✓ AAAA-MM-DD HH:MM`.** Al
+- **Una retroalimentación sin procesar es la que todavía no termina en ` ✓ AAAA-MM-DD HH:MM`.** Al
   procesarla **agrego** ese sello; **nunca borro el texto que dictaste**. Es el mismo
   registro que los renglones `[x]`, y se protege igual: procesarla es leerla y sellarla, no
   vaciarla.
@@ -229,8 +229,8 @@ controlas a mano.
 mueve al final bajo `## Descartados`, con ` ✗ AAAA-MM-DD` y el motivo en la nota. `[-]` no
 casa con la expresión de arriba, así que deja de contar y de pintarse solo.
 
-> 🔴 **REGLA QUE NO SE PUEDE ROMPER: al reescribir un `pendientes.md`, NUNCA borrar los
-> renglones `[x]` ni `[-]`.** Son un registro de lo que ya se cerró; una reescritura que se
+> **Al reescribir un `pendientes.md`, los renglones `[x]` y `[-]` se conservan.** Son un
+> registro de lo que ya se cerró; una reescritura que se
 > los lleva por delante lo destruye en silencio, y si el archivo nunca se confirmó en git, no
 > hay forma de recuperarlo.
 >
