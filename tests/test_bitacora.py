@@ -1112,7 +1112,7 @@ class Paridad(Base):
         self.assertIn("BITACORA PENDIENTE", aviso)
         self.assertIn("vieja", aviso)
         # La instruccion completa viaja en el aviso, no solo el numero.
-        self.assertIn("Session Log", aviso)
+        self.assertIn("Escribe la bitacora de la sesion", aviso)
 
     def test_pendiente_emite_ascii_puro_aunque_la_instruccion_tenga_acentos(self):
         """Finding 1: sys.stdout en Windows es la codepage local (cp1252),
@@ -1495,7 +1495,7 @@ class InstruccionConPendientes(Base):
     def test_la_instruccion_de_fabrica_nombra_los_dos_archivos(self):
         cfg = bitacora._config()
         texto = cfg["instruccion"].format(revisado="REVISADO", 
-            archivo="/x/CLAUDE.md", pendientes="/x/pendientes.md"
+            archivo="/x/CLAUDE.md", pendientes="/x/pendientes.md", bitacora="/x/docs/bitacora/2026-12.md"
         )
         self.assertIn("/x/CLAUDE.md", texto)
         self.assertIn("/x/pendientes.md", texto)
@@ -1513,7 +1513,7 @@ class InstruccionConPendientes(Base):
         )
         cfg = bitacora._config()
         texto = cfg["instruccion"].format(revisado="REVISADO", 
-            archivo="/x/CLAUDE.md", pendientes="/x/pendientes.md"
+            archivo="/x/CLAUDE.md", pendientes="/x/pendientes.md", bitacora="/x/docs/bitacora/2026-12.md"
         )
         self.assertEqual(texto, "Escribe la bitacora en /x/CLAUDE.md.")
 
@@ -1623,7 +1623,7 @@ class HerramientasDelEscritor(Base):
         ALL, o sea que actualizar un bloque con invitados les manda correo."""
         cfg = bitacora._config()
         texto = cfg["instruccion"].format(revisado="REVISADO", archivo="/x/CLAUDE.md",
-                                          pendientes="/x/pendientes.md")
+                                          pendientes="/x/pendientes.md", bitacora="/x/docs/bitacora/2026-12.md")
         self.assertIn("notificationLevel NONE", texto)
 
     def test_la_instruccion_sabe_encontrar_el_bloque_sin_cita(self):
@@ -1632,7 +1632,7 @@ class HerramientasDelEscritor(Base):
         La salida es buscar, pero acotada: una sola coincidencia clara."""
         cfg = bitacora._config()
         texto = cfg["instruccion"].format(revisado="REVISADO", archivo="/x/CLAUDE.md",
-                                          pendientes="/x/pendientes.md")
+                                          pendientes="/x/pendientes.md", bitacora="/x/docs/bitacora/2026-12.md")
         self.assertIn("search_events", texto)
         self.assertIn("UNA COINCIDENCIA CLARA", texto)
 
@@ -1642,7 +1642,7 @@ class HerramientasDelEscritor(Base):
         como se perderia en silencio un correo que el contacto ya tenia."""
         cfg = bitacora._config()
         texto = cfg["instruccion"].format(revisado="REVISADO", archivo="/x/CLAUDE.md",
-                                          pendientes="/x/pendientes.md")
+                                          pendientes="/x/pendientes.md", bitacora="/x/docs/bitacora/2026-12.md")
         self.assertIn("searchContacts", texto)
         self.assertIn("REEMPLAZA su lista entera", texto)
         self.assertIn("salida/contactos-AAAA-MM-DD.vcf", texto)
@@ -1652,7 +1652,7 @@ class HerramientasDelEscritor(Base):
         bloque una vez, queda anotado y la proxima no adivina."""
         cfg = bitacora._config()
         texto = cfg["instruccion"].format(revisado="REVISADO", archivo="/x/CLAUDE.md",
-                                          pendientes="/x/pendientes.md")
+                                          pendientes="/x/pendientes.md", bitacora="/x/docs/bitacora/2026-12.md")
         self.assertIn("DEJA LA CITA ESCRITA", texto)
 
     def test_una_lista_propia_reemplaza_la_de_fabrica(self):
@@ -2007,3 +2007,70 @@ class CierreHecho(Base):
              mock.patch.object(bitacora, "_lanzar_respaldo", lambda p: None):
             bitacora.cerrar(["--proyecto", str(proy)])
         self.assertFalse(lanzado["si"])
+
+
+class BitacoraEnDocs(Base):
+    """La entrada de cada sesion va a docs/bitacora/AAAA-MM.md, no al CLAUDE.md.
+
+    Medido el 12 dic 2026: el CLAUDE.md de lanzador llego a 579 KB y otros siete
+    proyectos pasaban de 150 mil caracteres, el limite desde el que Claude Code
+    avisa al arrancar, porque cada sesion le agregaba su relato y nada lo sacaba.
+    """
+
+    def preparar(self):
+        proy = self.proyecto("devops")
+        base = self.base_de("s1", proy)
+        bitacora._dir_marcas().mkdir(parents=True, exist_ok=True)
+        Path(str(base) + ".conteo").write_text("6", encoding="utf-8")
+        trabajo = Path(str(base) + ".trabajo")
+        trabajo.write_text("", encoding="utf-8")
+        self.fechar(trabajo, 60)
+        self.fechar(proy / "CLAUDE.md", 120)   # el CLAUDE.md queda viejo
+        return base, proy
+
+    def test_la_ruta_es_del_mes_dentro_de_docs_bitacora(self):
+        import datetime
+        proy = self.proyecto("devops")
+        ruta = bitacora._ruta_bitacora(proy, datetime.date(2026, 12, 12))
+        self.assertEqual(ruta, proy / "docs" / "bitacora" / "2026-12.md")
+
+    def test_con_el_claude_md_viejo_y_sin_bitacora_queda_pendiente(self):
+        base, proy = self.preparar()
+        self.assertTrue(bitacora._hay_pendiente(base, proy, 6))
+
+    def test_escribir_la_bitacora_en_docs_apaga_la_alarma(self):
+        base, proy = self.preparar()
+        ruta = proy / "docs" / "bitacora" / "2026-12.md"
+        ruta.parent.mkdir(parents=True)
+        ruta.write_text("# Bitacora\n", encoding="utf-8")
+        self.fechar(ruta, 0)
+        self.assertFalse(bitacora._hay_pendiente(base, proy, 6))
+
+    def test_cualquier_archivo_de_docs_bitacora_cuenta(self):
+        """lanzador tiene 2026-ago-dic-lanzador.md: un nombre propio tambien vale."""
+        base, proy = self.preparar()
+        ruta = proy / "docs" / "bitacora" / "2026-ago-dic-lanzador.md"
+        ruta.parent.mkdir(parents=True)
+        ruta.write_text("# Bitacora\n", encoding="utf-8")
+        self.fechar(ruta, 0)
+        self.assertFalse(bitacora._hay_pendiente(base, proy, 6))
+
+    def test_escribir_la_bitacora_en_docs_no_cuenta_como_trabajo(self):
+        base, proy = self.preparar()
+        ruta = proy / "docs" / "bitacora" / "2026-12.md"
+        ruta.parent.mkdir(parents=True)
+        ruta.write_text("# Bitacora\n", encoding="utf-8")
+        self.fechar(ruta, 0)
+        marca = bitacora._mtime(Path(str(base) + ".trabajo"))
+        self.assertTrue(bitacora._acaba_de_atender(proy, marca))
+
+    def test_la_instruccion_de_fabrica_manda_la_entrada_a_docs(self):
+        proy = self.proyecto("devops")
+        texto = bitacora._instruccion(bitacora._config(), proy)
+        self.assertIn(str(proy / "docs" / "bitacora"), texto)
+        self.assertIn("150", texto)
+
+    def test_el_aviso_del_stop_nombra_la_bitacora_en_docs(self):
+        base, proy = self.preparar()
+        falta = bitacora._que_falta(proy, bitacora._mtime(Path(str(base) + ".trabajo")))
+        self.assertEqual(falta, ["bitacora"])

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bitacora automatica del CLAUDE.md. Un solo archivo, Linux y Windows.
+"""Bitacora automatica de cada proyecto (docs/bitacora/AAAA-MM.md). Un solo archivo, Linux y Windows.
 
 Resuelve los cuatro puntos que bloqueaban impartir esto a un cliente:
 
@@ -78,12 +78,12 @@ HERRAMIENTAS_CIERRE = [
     "mcp__claude_ai_Google_Calendar__create_event",
 ]
 
-INSTRUCCION_POR_DEFECTO ="""Escribe la bitacora de la sesion en {archivo}, sin que el usuario tenga que pedirlo:
+INSTRUCCION_POR_DEFECTO ="""Escribe la bitacora de la sesion en {bitacora}, sin que el usuario tenga que pedirlo:
 
-1. Agrega la entrada del dia al Session Log de ese archivo, o actualiza la de hoy si ya existe.
-2. Respeta el formato, la estructura y el estilo que el archivo ya usa. No inventes secciones nuevas ni reescribas lo viejo.
+1. Agrega la entrada de esta sesion ARRIBA de las demas en ese archivo (lo mas nuevo primero), o actualiza la de hoy si ya existe. Si el archivo no existe, crealo con el encabezado "# Bitacora, AAAA-MM" y la entrada debajo. La bitacora va ahi y no en {archivo}: el CLAUDE.md se carga completo en cada sesion, y Claude Code avisa cuando pasa de 150 mil caracteres.
+2. Respeta el formato y el estilo de las entradas que ya existan en la carpeta de la bitacora. No reescribas lo viejo.
 3. Registra lo que se decidio, lo que se entrego y lo que quedo pendiente, con quien depende cada pendiente.
-4. Si algo de esta sesion cambia el pipeline, el estado del proyecto o los proximos pasos, actualiza tambien esa parte.
+4. En {archivo} toca solo lo que cambio de como se opera el proyecto hoy (una regla nueva, un dato que dejo de ser cierto, lo que esta en curso), en pocas lineas y sin relato.
 5. Atiende tambien {pendientes}, la lista de pendientes del proyecto:
    - Si ese archivo YA EXISTE: palomea las tareas que esta sesion hizo y verifico, y tambien las del usuario de las que en la sesion quedo constancia de que ya se hicieron (te lo dijo con todas sus letras, o lo comprobaste por tu cuenta). ANTE LA DUDA NO PALOMEES: anota en la nota de la tarea lo que se supo y dejasela a el. Al palomear agrega " ✓ AAAA-MM-DD HH:MM" con hora local al final del texto de la tarea, y si fue por constancia di en la nota de donde salio. Agrega las tareas nuevas que salieron de esta sesion, en la seccion que corresponda segun quien deba mover, con sus indicadores. NO descartes, NO reordenes, y NUNCA borres un renglon [x] ni [-]: son un registro que el usuario creo con el dedo. Conserva el fin de linea y la marca de orden de bytes que el archivo ya traiga.
    - Si lo revisaste y queda igual porque esta sesion no movio nada de el, corre {revisado} para dejar constancia. Sin eso, un archivo quieto se lee como sin atender y el cierre lo sigue pidiendo.
@@ -404,6 +404,35 @@ def _checkouts(proy):
     return unicos
 
 
+def _ruta_bitacora(proy, hoy=None):
+    """La bitacora del mes: docs/bitacora/AAAA-MM.md dentro del proyecto.
+
+    Desde el 12 dic 2026 la entrada de cada sesion va ahi y no al CLAUDE.md,
+    que se carga completo en cada sesion y llego a 579 KB en lanzador.
+    """
+    import datetime
+    hoy = hoy or datetime.date.today()
+    return proy / "docs" / "bitacora" / f"{hoy:%Y-%m}.md"
+
+
+def _bitacora_escrita(arboles):
+    """El mtime mas nuevo entre el CLAUDE.md y los .md de docs/bitacora.
+
+    Cuenta cualquier archivo de esa carpeta, no solo el del mes: un proyecto
+    puede llevar un nombre propio (lanzador usa 2026-ago-dic-lanzador.md), y
+    una sesion que cruza la medianoche de fin de mes escribe en el anterior.
+    El CLAUDE.md sigue contando para los proyectos que aun no se mudan.
+    """
+    fechas = []
+    for arbol in arboles:
+        fechas.append(_mtime(arbol / "CLAUDE.md"))
+        carpeta = arbol / "docs" / "bitacora"
+        if carpeta.is_dir():
+            fechas.extend(_mtime(f) for f in carpeta.glob("*.md"))
+    fechas = [f for f in fechas if f is not None]
+    return max(fechas) if fechas else None
+
+
 def _mtime_reciente(nombre, arboles):
     """El mtime mas nuevo de <nombre> entre los checkouts del repositorio."""
     fechas = [f for f in (_mtime(arbol / nombre) for arbol in arboles)
@@ -452,7 +481,7 @@ def _sin_atender(proy, trabajo):
     directorio de proy: ver _checkouts.
     """
     arboles = _checkouts(proy)
-    escrito = _mtime_reciente("CLAUDE.md", arboles)
+    escrito = _bitacora_escrita(arboles)
     if escrito is None or trabajo > escrito:
         return True
     pendientes = _pendientes_atendido(proy, arboles)
@@ -463,9 +492,9 @@ def _que_falta(proy, trabajo):
     """Cual de los dos archivos del cierre quedo mas viejo que el trabajo."""
     arboles = _checkouts(proy)
     falta = []
-    escrito = _mtime_reciente("CLAUDE.md", arboles)
+    escrito = _bitacora_escrita(arboles)
     if escrito is None or trabajo > escrito:
-        falta.append("CLAUDE.md")
+        falta.append("bitacora")
     pendientes = _pendientes_atendido(proy, arboles)
     if pendientes is not None and trabajo > pendientes:
         falta.append("pendientes.md")
@@ -480,7 +509,7 @@ def _acaba_de_atender(proy, trabajo):
     ni por Edit y quedaria contada al reves.
     """
     arboles = _checkouts(proy)
-    for cuando in (_mtime_reciente("CLAUDE.md", arboles),
+    for cuando in (_bitacora_escrita(arboles),
                    _pendientes_atendido(proy, arboles)):
         if cuando is not None and cuando > trabajo:
             return True
@@ -528,6 +557,7 @@ def _instruccion(cfg, proy):
     bitacora.json puede omitir {revisado}: format ignora lo que sobra."""
     return cfg["instruccion"].format(
         archivo=proy / "CLAUDE.md", pendientes=proy / "pendientes.md",
+        bitacora=_ruta_bitacora(proy),
         revisado=_comando_revisado(proy),
     )
 
@@ -679,7 +709,7 @@ def verificar():
         # sesion la reescribiera para callar el aviso, sin tocar lo que de
         # verdad faltaba.
         encabezado = (
-            "Antes de cerrar la sesion: la bitacora en CLAUDE.md ya esta, pero "
+            "Antes de cerrar la sesion: la bitacora ya esta, pero "
             f"{proy / 'pendientes.md'} quedo sin revisar despues del trabajo. "
             "Atiendelo con el punto 5. Si lo revisaste y queda igual, corre "
             f"{_comando_revisado(proy)} para dejar constancia."
@@ -687,7 +717,7 @@ def verificar():
     else:
         encabezado = (
             "Antes de cerrar la sesion: esta sesion tuvo trabajo real y todavia "
-            f"no se escribe su bitacora en {proy / 'CLAUDE.md'}."
+            f"no se escribe su bitacora en {_ruta_bitacora(proy)}."
         )
     razon = encabezado + "\n\n" + _instruccion(cfg, proy)
     _dir_marcas().mkdir(parents=True, exist_ok=True)
